@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tic Tac Toe – 2 Pemain & vs Komputer</title>
+  <style>
+    :root {
+      --bg: #0f1226;
+      --panel: #171a38;
+      --muted: #8b90c4;
+      --accent: #7c5cff;
+      --accent-2: #28d8a1;
+      --text: #eef0ff;
+      --grid: #2a2e57;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial;
+      background: radial-gradient(1200px 700px at 80% -10%, #3a3272 0%, transparent 30%),
+                  radial-gradient(1000px 500px at 10% -10%, #1a7f66 0%, transparent 25%),
+                  var(--bg);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+
+    .app { width: 100%; max-width: 980px; display: grid; gap: 18px; }
+
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--panel); border-radius: var(--radius);
+      padding: 12px 16px; box-shadow: var(--shadow);
+      flex-wrap: wrap; gap: 10px;
+    }
+    .title { display: flex; gap: 12px; align-items: center; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 12px;
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 16px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: white;
+      box-shadow: 0 6px 18px rgba(124,92,255,.35);
+    }
+    h1 { margin: 0; font-size: clamp(16px, 5vw, 22px); }
+    .muted { color: var(--muted); font-size: 13px; }
+
+    .panel { background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px; }
+    .controls { display: grid; gap: 10px; }
+    .row { display: flex; flex-wrap: wrap; gap: 18px; } /* 🔹 jarak antar grup diperbesar */
+    .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    select, button { font: inherit; }
+    select, button {
+      background: #10132c; color: var(--text);
+      border: 1px solid var(--grid); border-radius: 12px;
+      padding: 8px 10px; transition: transform .05s ease, box-shadow .2s ease;
+      font-size: 14px;
+    }
+    button:hover { box-shadow: 0 6px 16px rgba(124,92,255,.25); }
+    button:active { transform: translateY(1px); }
+    button.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: 0; color: white; }
+    button.ghost { background: transparent; border: 1px dashed var(--grid); }
+
+    .board {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      padding: 12px; background: var(--panel); border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      width: 100%; margin: auto;
+      max-width: 320px; /* default mobile */
+    }
+    .cell {
+      aspect-ratio: 1/1; border-radius: 12px;
+      display: grid; place-items: center;
+      font-weight: 800; font-size: clamp(36px, 12vw, 72px);
+      background: radial-gradient(120% 180% at 20% 10%, #47539b 0%, #222436 60%);
+      border: 2px solid var(--grid); cursor: pointer; user-select: none;
+      transition: transform 0.15s ease, border-color .3s;
+    }
+    .cell.disabled { cursor: not-allowed; opacity: .7; }
+
+    /* Warna X dan O */
+    .cell.x { color: #e74c3c; }
+    .cell.o { color: #2980b9; }
+
+    /* Efek klik */
+    .cell.clicked { transform: scale(1.1); border-color: #01fabc; }
+
+    /* Highlight kemenangan */
+    .cell.win {
+      animation: glow 0.8s infinite alternate;
+    }
+    @keyframes glow {
+      from { background-color: #01fabc; box-shadow: 0 0 10px #1a7f66; }
+      to   { background-color: #1a7f66; box-shadow: 0 0 20px #01fabc; }
+    }
+
+    .statusbar { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); align-items: center; font-size: 14px; }
+    .status { text-align: center; font-weight: 700; }
+    .score { display: flex; justify-content: space-between; gap: 6px; background: var(--panel); padding: 8px; border-radius: var(--radius); font-size: 13px; }
+    .pill { padding: 4px 8px; border-radius: 999px; border: 1px solid var(--grid); font-weight: 700; }
+
+    .footer { text-align: center; color: var(--muted); font-size: 11px; }
+
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.6);
+      display: none; justify-content: center; align-items: center;
+    }
+    .overlay.active { display: flex; }
+    .notif {
+      background: var(--panel);
+      padding: 20px 24px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      text-align: center;
+      font-size: 18px; font-weight: 700;
+    }
+    .notif button {
+      margin: 6px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: white;
+      font-size: 14px;
+    }
+
+    /* versi desktop */
+    @media (min-width: 768px) {
+      .board { max-width: 540px; } 
+      .cell { font-size: 96px; }   
+    }
+    @media (min-width: 1200px) {
+      .board { max-width: 660px; } 
+      .cell { font-size: 110px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title">
+        <div class="logo">XO</div>
+        <div>
+          <h1>Tic Tac Toe</h1>
+          <div class="muted">Mode 2 Pemain atau lawan Komputer</div>
+        </div>
+      </div>
+      <div class="muted">HTML · CSS · JavaScript</div>
+    </header>
+
+    <section class="panel controls">
+      <div class="row">
+        <div class="group">
+          <span class="muted">Mode:</span>
+          <select id="mode">
+            <option value="pvp">2 Pemain</option>
+            <option value="cpu">Vs Komputer</option>
+          </select>
+        </div>
+        <div class="group">
+          <button class="primary" id="newRound">Ronde Baru</button>
+          <button class="ghost" id="resetScore">Reset Skor</button>
+        </div>
+      </div>
+      <div class="statusbar">
+        <div class="score">
+          <div class="pill">X: <span id="scoreX">0</span></div>
+          <div class="pill">O: <span id="scoreO">0</span></div>
+          <div class="pill">Seri: <span id="scoreD">0</span></div>
+        </div>
+        <div class="status" id="status">Giliran: <span id="turn">X</span></div>
+        <div class="muted" style="text-align:right">Tips: klik kotak untuk menaruh tanda</div>
+      </div>
+    </section>
+
+    <section class="board" id="board"></section>
+
+    <div class="footer">Dibuat dengan vanilla JS. </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="notif" id="notif"></div>
+  </div>
+
+  <script>
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const turnEl = document.getElementById('turn');
+    const modeEl = document.getElementById('mode');
+    const newRoundBtn = document.getElementById('newRound');
+    const resetScoreBtn = document.getElementById('resetScore');
+    const scoreXEl = document.getElementById('scoreX');
+    const scoreOEl = document.getElementById('scoreO');
+    const scoreDEl = document.getElementById('scoreD');
+    const overlay = document.getElementById('overlay');
+    const notif = document.getElementById('notif');
+
+    let cells = [];
+    let board = Array(9).fill(null);
+    let currentPlayer = 'X';
+    let gameOver = false;
+    let mode = 'pvp';
+    const scores = { X: 0, O: 0, D: 0 };
+    let history = [];
+
+    function createBoard() {
+      boardEl.innerHTML = '';
+      cells = [];
+      board = Array(9).fill(null);
+      for (let i = 0; i < 9; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'cell';
+        btn.dataset.index = i;
+        btn.addEventListener('click', onCellClick);
+        cells.push(btn);
+        boardEl.appendChild(btn);
+      }
+      history = [];
+    }
+
+    const winLines = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function checkWinner(b = board) {
+      for (const line of winLines) {
+        const [a,b1,c] = line;
+        if (b[a] && b[a] === b[b1] && b[a] === b[c]) {
+          return { winner: b[a], line };
+        }
+      }
+      if (b.every(Boolean)) return { winner: 'D', line: null };
+      return null;
+    }
+
+    function onCellClick() {
+      const idx = Number(this.dataset.index);
+      if (gameOver || board[idx]) return;
+      makeMove(idx, currentPlayer);
+      history.push(`Pemain ${currentPlayer} → Kotak ${idx+1}`);
+      const result = checkWinner();
+      if (result) return endGame(result);
+      if (mode === 'cpu') {
+        lockBoard(true);
+        setTimeout(() => {
+          const aiIdx = bestMove(board, 'O');
+          makeMove(aiIdx, 'O');
+          history.push(`Komputer (O) → Kotak ${aiIdx+1}`);
+          const r2 = checkWinner();
+          lockBoard(false);
+          if (r2) return endGame(r2);
+          currentPlayer = 'X';
+          updateTurnUI();
+        }, 400);
+      } else {
+        currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+        updateTurnUI();
+      }
+    }
+
+    function makeMove(idx, player) {
+      board[idx] = player;
+      const cell = cells[idx];
+      cell.textContent = player;
+      cell.classList.add(player.toLowerCase()); 
+      cell.classList.add('disabled','clicked');
+      setTimeout(() => cell.classList.remove('clicked'), 200);
+    }
+
+    function endGame({ winner, line }) {
+      gameOver = true;
+      if (winner === 'D') {
+        statusEl.textContent = 'Hasil: Seri';
+        scores.D++; scoreDEl.textContent = scores.D;
+        setTimeout(()=>showNotif('Permainan Seri!'), 700);
+      } else {
+        statusEl.textContent = 'Pemenang: ' + winner;
+        scores[winner]++; 
+        (winner === 'X' ? scoreXEl : scoreOEl).textContent = scores[winner];
+        if (line) line.forEach(i => cells[i].classList.add('win'));
+        setTimeout(()=>showNotif('Pemenang: ' + winner), 900);
+      }
+      lockBoard(true);
+    }
+
+    function lockBoard(disabled) {
+      cells.forEach((c, i) => {
+        if (!board[i]) c.classList.toggle('disabled', disabled);
+      });
+    }
+
+    function updateTurnUI() {
+      turnEl.textContent = currentPlayer;
+      statusEl.textContent = 'Giliran: ' + currentPlayer;
+    }
+
+    function resetRound(keepScores = true) {
+      board.fill(null);
+      cells.forEach(c => { 
+        c.textContent = ''; 
+        c.className = 'cell'; 
+      });
+      gameOver = false;
+      currentPlayer = 'X';
+      updateTurnUI();
+      if (!keepScores) {
+        scores.X = scores.O = scores.D = 0;
+        scoreXEl.textContent = scoreOEl.textContent = scoreDEl.textContent = '0';
+      }
+      overlay.classList.remove('active');
+      history = [];
+    }
+
+    function showNotif(message) {
+      notif.innerHTML = `
+        <div>${message}</div>
+        <button onclick="resetRound()">Main Lagi</button>
+        <button onclick="lihatPertandingan()">Lihat Pertandingan</button>
+      `;
+      overlay.classList.add('active');
+    }
+
+    function lihatPertandingan() {
+      alert("Riwayat pertandingan:\n" + history.join("\n"));
+    }
+
+    function bestMove(b, player) {
+      const empty = b.map((v,i) => v?null:i).filter(v=>v!==null);
+      return empty[Math.floor(Math.random()*empty.length)];
+    }
+
+    newRoundBtn.addEventListener('click', () => resetRound(true));
+    resetScoreBtn.addEventListener('click', () => resetRound(false));
+    modeEl.addEventListener('change', e => mode = e.target.value);
+
+    createBoard();
+    updateTurnUI();
+  </script>
+</body>
+</html>
